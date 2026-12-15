@@ -13,6 +13,13 @@ string connString = builder.Configuration["Postgres"]
     ?? "Host=localhost;Port=5432;Database=precursori;Username=postgres;Password=postgres";
 var tokenLifetime = TimeSpan.FromDays(7);
 
+// Una sola sorgente per tutta la vita del processo, cioe' un solo pool di
+// connessioni. Prima se ne costruiva una nuova a ogni richiesta: ogni accesso
+// apriva una connessione fresca col database, e sotto carico (le prove sulle
+// regole, P11) ogni tanto l'apertura restava appesa 15 secondi e l'accesso
+// finiva in errore 500. Col pool le connessioni gia' aperte si riusano.
+var db = new NpgsqlDataSourceBuilder(connString).Build();
+
 if (secret.StartsWith("CAMBIAMI"))
     app.Logger.LogWarning("Auth:Secret non configurato: sto usando il segreto di sviluppo");
 
@@ -23,8 +30,6 @@ app.MapPost("/auth/register", async (Credentials c) =>
 {
     var bad = Validate(c);
     if (bad != null) return Results.BadRequest(new { error = bad });
-
-    await using var db = new NpgsqlDataSourceBuilder(connString).Build();
 
     // Il vincolo di unicita sul nome sta nel database, non qui: due
     // registrazioni simultanee dello stesso nome supererebbero qualunque
@@ -54,7 +59,6 @@ app.MapPost("/auth/login", async (Credentials c) =>
     if (string.IsNullOrWhiteSpace(c.Name) || string.IsNullOrEmpty(c.Password))
         return Results.BadRequest(new { error = "nome e password sono obbligatori" });
 
-    await using var db = new NpgsqlDataSourceBuilder(connString).Build();
     await using var cmd = db.CreateCommand(
         "SELECT id, name, password_hash FROM accounts WHERE lower(name) = lower($1)");
     cmd.Parameters.AddWithValue(c.Name.Trim());
