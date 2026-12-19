@@ -10,7 +10,7 @@ var app = builder.Build();
 // questo che il valore di default urla.
 string secret = builder.Configuration["Auth:Secret"] ?? "CAMBIAMI-segreto-di-sviluppo";
 string connString = builder.Configuration["Postgres"]
-    ?? "Host=localhost;Port=5432;Database=precursori;Username=postgres;Password=postgres";
+    ?? "Host=127.0.0.1;Port=5432;Database=precursori;Username=postgres;Password=postgres";
 var tokenLifetime = TimeSpan.FromDays(7);
 
 // Una sola sorgente per tutta la vita del processo, cioe' un solo pool di
