@@ -85,7 +85,9 @@ app.MapPost("/auth/login", async (Credentials c) =>
     return Results.Ok(new { token = AuthTokens.Issue(secret, id, name, tokenLifetime), name });
 });
 
-app.Run("http://0.0.0.0:5080");
+// La porta si cambia solo per tenere un secondo server acceso insieme a quello
+// vero (tools\bot.ps1).
+app.Run($"http://0.0.0.0:{builder.Configuration["Porta"] ?? "5080"}");
 
 static string? Validate(Credentials c)
 {
